@@ -32,6 +32,30 @@ class Countervane_Sync {
 	}
 
 	/**
+	 * Whether a follow-up action is already waiting in the queue.
+	 *
+	 * @param string $hook Hook name.
+	 * @param array  $args Arguments to match; empty matches any.
+	 * @return bool
+	 */
+	public static function is_waiting( $hook, array $args = array() ) {
+		if ( ! function_exists( 'as_get_scheduled_actions' ) ) {
+			return false;
+		}
+		// Pending only: the action running right now must be able to queue its own follow-up.
+		$query = array(
+			'hook'     => $hook,
+			'group'    => self::GROUP,
+			'status'   => ActionScheduler_Store::STATUS_PENDING,
+			'per_page' => 1,
+		);
+		if ( $args ) {
+			$query['args'] = $args;
+		}
+		return (bool) as_get_scheduled_actions( $query, 'ids' );
+	}
+
+	/**
 	 * Background job: copies Square stock to WooCommerce and records the result.
 	 */
 	public static function run_scheduled() {
@@ -348,7 +372,7 @@ class Countervane_Sync {
 			$report['skipped']   = array_values( array_filter( $report['skipped'], static function ( $line ) { return false === strpos( $line, __( 'not linked to a WooCommerce product', 'countervane' ) ); } ) );
 			/* translators: %d: number of Square items */
 			$report['skipped'][] = sprintf( __( '%d more new Square items will be imported automatically in a moment (large imports run in batches).', 'countervane' ), $imported['pending_import'] );
-			if ( function_exists( 'as_enqueue_async_action' ) && ! as_has_scheduled_action( self::CONTINUE_HOOK, array(), self::GROUP ) ) {
+			if ( function_exists( 'as_enqueue_async_action' ) && ! self::is_waiting( self::CONTINUE_HOOK ) ) {
 				as_enqueue_async_action( self::CONTINUE_HOOK, array(), self::GROUP );
 			}
 		}
@@ -528,6 +552,7 @@ class Countervane_Sync {
 			}
 
 			if ( 0.0 !== Countervane_Push::pending( $product->get_id() ) ) {
+				Countervane_Push::ensure_queued( $product->get_id() ); // restarts a send that was left without a retry
 				$report['skipped'][] = sprintf( /* translators: %s: item name */ __( '%s: a WooCommerce change is still being sent to Square; will check next run', 'countervane' ), $name );
 				continue;
 			}

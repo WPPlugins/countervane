@@ -130,6 +130,17 @@ class Countervane_Push {
 	}
 
 	/**
+	 * Makes sure a product with an unsent change has a send waiting in the queue.
+	 *
+	 * @param int $product_id Product ID.
+	 */
+	public static function ensure_queued( $product_id ) {
+		if ( 0.0 !== self::pending( $product_id ) && function_exists( 'as_enqueue_async_action' ) ) {
+			self::queue( $product_id );
+		}
+	}
+
+	/**
 	 * Queues a background send for a product, once.
 	 *
 	 * @param int $product_id Product ID.
@@ -137,7 +148,10 @@ class Countervane_Push {
 	 */
 	private static function queue( $product_id, $delay = 0 ) {
 		$args = array( (int) $product_id );
-		if ( as_has_scheduled_action( self::HOOK, $args, Countervane_Sync::GROUP ) ) {
+		// Only a *waiting* send counts: the running send (which failed, or left newer changes
+		// behind) must still be able to queue the next one.
+		$waiting = Countervane_Sync::is_waiting( self::HOOK, $args );
+		if ( $waiting ) {
 			return;
 		}
 		if ( $delay ) {
@@ -167,8 +181,21 @@ class Countervane_Push {
 			return;
 		}
 
-		$key    = 'sb-' . $product_id . '-' . md5( $delta . '|' . get_post_meta( $product_id, self::META_LAST, true ) . '|' . get_post_meta( $product_id, '_countervane_push_try', true ) );
-		$result = Countervane_Settings::client()->adjust_inventory( $variation_id, $location_id, $delta, $key );
+		// One key per change: a retry reuses the key AND the exact same request (Square rejects a
+		// reused key with different data), and a new change always gets a new key.
+		$try = (string) get_post_meta( $product_id, '_countervane_push_try', true );
+		if ( '' === $try ) {
+			$try = wp_generate_uuid4();
+			update_post_meta( $product_id, '_countervane_push_try', $try );
+		}
+		$key = 'cv-' . $product_id . '-' . md5( $delta . '|' . get_post_meta( $product_id, self::META_LAST, true ) . '|' . $try );
+		$at  = (string) get_post_meta( $product_id, '_countervane_push_at', true );
+		if ( get_post_meta( $product_id, '_countervane_push_key', true ) !== $key || '' === $at ) {
+			$at = gmdate( 'Y-m-d\\TH:i:s\\Z' );
+			update_post_meta( $product_id, '_countervane_push_key', $key );
+			update_post_meta( $product_id, '_countervane_push_at', $at );
+		}
+		$result = Countervane_Settings::client()->adjust_inventory( $variation_id, $location_id, $delta, $key, $at );
 
 		if ( is_wp_error( $result ) ) {
 			$tries = (int) get_post_meta( $product_id, '_countervane_push_tries', true ) + 1;
@@ -198,6 +225,8 @@ class Countervane_Push {
 			self::queue( $product_id );
 		}
 		delete_post_meta( $product_id, '_countervane_push_tries' );
+		delete_post_meta( $product_id, '_countervane_push_key' );
+		delete_post_meta( $product_id, '_countervane_push_at' );
 		update_post_meta( $product_id, '_countervane_push_try', wp_generate_uuid4() );
 
 		Countervane_Sync::log(

@@ -177,15 +177,51 @@ class Countervane_Square_Client {
 	}
 
 	/**
+	 * Stock counts at a location that changed after a given time (all items, paginated).
+	 *
+	 * @param string $location_id Location ID.
+	 * @param int    $since       Unix timestamp.
+	 * @return array|WP_Error Map of variation ID => quantity.
+	 */
+	public function inventory_changed_since( $location_id, $since ) {
+		$counts = array();
+		$cursor = '';
+		do {
+			$body = array(
+				'location_ids'  => array( $location_id ),
+				'states'        => array( 'IN_STOCK' ),
+				'updated_after' => gmdate( 'Y-m-d\TH:i:s\Z', (int) $since ),
+			);
+			if ( '' !== $cursor ) {
+				$body['cursor'] = $cursor;
+			}
+			$data = $this->request( 'POST', '/inventory/counts/batch-retrieve', array(), $body );
+			if ( is_wp_error( $data ) ) {
+				return $data;
+			}
+			foreach ( isset( $data['counts'] ) ? $data['counts'] : array() as $count ) {
+				if ( isset( $count['catalog_object_id'], $count['quantity'] ) ) {
+					$counts[ $count['catalog_object_id'] ] = (float) $count['quantity'];
+				}
+			}
+			$cursor = isset( $data['cursor'] ) ? (string) $data['cursor'] : '';
+		} while ( '' !== $cursor );
+
+		return $counts;
+	}
+
+	/**
 	 * Adjusts stock in Square by a delta (negative = sold, positive = added).
 	 *
 	 * @param string $variation_id Square variation ID.
 	 * @param string $location_id  Location ID.
 	 * @param float  $delta        Change in quantity.
 	 * @param string $key          Idempotency key, so a retried request is applied once.
+	 * @param string $occurred_at  When the change happened (RFC 3339); must be identical on retries.
 	 * @return true|WP_Error
 	 */
-	public function adjust_inventory( $variation_id, $location_id, $delta, $key ) {
+	public function adjust_inventory( $variation_id, $location_id, $delta, $key, $occurred_at = '' ) {
+		$occurred_at = '' !== $occurred_at ? $occurred_at : gmdate( 'Y-m-d\\TH:i:s\\Z' );
 		$quantity = rtrim( rtrim( number_format( abs( (float) $delta ), 5, '.', '' ), '0' ), '.' );
 		$data     = $this->request(
 			'POST',
@@ -202,7 +238,7 @@ class Countervane_Square_Client {
 							'from_state'        => $delta < 0 ? 'IN_STOCK' : 'NONE',
 							'to_state'          => $delta < 0 ? 'SOLD' : 'IN_STOCK',
 							'quantity'          => $quantity,
-							'occurred_at'       => gmdate( 'Y-m-d\\TH:i:s\\Z' ),
+							'occurred_at'       => $occurred_at,
 						),
 					),
 				),

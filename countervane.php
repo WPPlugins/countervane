@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Countervane – Inventory Sync for Square
  * Description:       Keeps product stock in sync between a point-of-sale catalog and WooCommerce, with or without SKUs.
- * Version:           1.0.1
+ * Version:           1.0.2
  * Requires at least: 6.6
  * Requires PHP:      8.0
  * Requires Plugins:  woocommerce
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'COUNTERVANE_VERSION', '1.0.1' );
+define( 'COUNTERVANE_VERSION', '1.0.2' );
 define( 'COUNTERVANE_FILE', __FILE__ );
 define( 'COUNTERVANE_DIR', plugin_dir_path( __FILE__ ) );
 define( 'COUNTERVANE_OPTION', 'countervane_settings' );

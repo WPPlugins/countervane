@@ -4,7 +4,7 @@ Tags: square, inventory, stock sync, point of sale, woocommerce
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,7 +33,7 @@ Countervane keeps the two in sync, and it works **even if your products have no 
 
 The free plugin is complete and works on its own. **Countervane Pro** adds:
 
-* **Automatic sync every 5 minutes**, so sales in your Square shop reach your website without clicking anything.
+* **Automatic sync, usually within a minute or two**, so sales in your Square shop reach your website without clicking anything.
 * **Items with sizes and colours** imported from Square as one WooCommerce product with options.
 
 = Who it is for =
@@ -57,7 +57,7 @@ No. Countervane links products by SKU when they exist, by exact name for new ite
 
 = Which way does stock flow? =
 
-Both ways. WooCommerce sales, cancellations, refunds and manual edits are sent to Square right away. Square sales come to WooCommerce when you click "Sync stock now" (or automatically every 5 minutes with Countervane Pro).
+Both ways. WooCommerce sales, cancellations, refunds and manual edits are sent to Square right away. Square sales come to WooCommerce when you click "Sync stock now" (or automatically, usually within a minute or two, with Countervane Pro).
 
 = Can I use it together with the official "WooCommerce Square" plugin? =
 
@@ -102,6 +102,13 @@ This plugin connects to **Square** (Block, Inc.) to read your item catalog and s
 
 == Changelog ==
 
+= 1.0.2 =
+* Fix: if Square received a stock change but its reply was lost (for example on a slow connection), the retry could be rejected and the change stayed stuck. Each change now keeps the same key and timestamp on every retry, so Square recognises it and counts it once.
+* Fix: when a retry to Square failed inside the background queue, the next retry was not scheduled, so the change could stay unsent. Retries now always continue, and every sync restarts any change that was left waiting.
+* Fix: very large first imports (more than 80 new Square items) stopped after two batches. They now continue until everything is imported.
+* Adds the Square request Countervane Pro 0.4 uses to fetch only stock that changed, so Pro can sync about every minute.
+* Wording: automatic sync timing in the settings and readme.
+
 = 1.0.1 =
 * After activation, a notice on the Dashboard and Plugins screens guides you to connect your Square account. It disappears once connected and can be dismissed.
 
@@ -109,6 +116,9 @@ This plugin connects to **Square** (Block, Inc.) to read your item catalog and s
 * First public release: Connect with Square, linking without SKUs, real-time WooCommerce → Square stock updates, manual Square → WooCommerce sync, new-item import, price fill-in, deleted-item handling, sync history.
 
 == Upgrade Notice ==
+
+= 1.0.2 =
+Fixes stock changes that could get stuck after a lost reply from Square. Also needed for faster automatic sync in Countervane Pro 0.4.
 
 = 1.0.1 =
 Adds a short setup prompt after activation.

@@ -629,11 +629,11 @@ class Countervane_Admin {
 							<?php if ( class_exists( 'Countervane_Pro' ) ) : ?>
 							<label>
 								<input type="checkbox" name="countervane[auto_sync]" value="1" <?php checked( $settings['auto_sync'], '1' ); ?> />
-								<?php esc_html_e( 'Copy Square stock to WooCommerce every 5 minutes', 'countervane' ); ?>
+								<?php esc_html_e( 'Copy Square stock to WooCommerce automatically (usually within a minute or two)', 'countervane' ); ?>
 							</label>
 							<?php else : ?>
 							<p><?php esc_html_e( 'Sales in WooCommerce reach Square straight away. Sales in your Square store reach WooCommerce when you click "Sync stock now".', 'countervane' ); ?>
-								<br /><span class="description"><?php esc_html_e( 'Countervane Pro does this automatically every 5 minutes.', 'countervane' ); ?>
+								<br /><span class="description"><?php esc_html_e( 'Countervane Pro does this automatically, usually within a minute or two.', 'countervane' ); ?>
 								<a href="<?php echo esc_url( COUNTERVANE_PRO_URL ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Learn more – free 30-day trial, no card needed', 'countervane' ); ?></a></span></p>
 							<?php endif; ?>
 							<?php $this->render_last_sync(); ?>
