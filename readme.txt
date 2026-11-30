@@ -4,7 +4,7 @@ Tags: square, inventory, stock sync, point of sale, woocommerce
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -102,10 +102,16 @@ This plugin connects to **Square** (Block, Inc.) to read your item catalog and s
 
 == Changelog ==
 
+= 1.0.1 =
+* After activation, a notice on the Dashboard and Plugins screens guides you to connect your Square account. It disappears once connected and can be dismissed.
+
 = 1.0.0 =
 * First public release: Connect with Square, linking without SKUs, real-time WooCommerce → Square stock updates, manual Square → WooCommerce sync, new-item import, price fill-in, deleted-item handling, sync history.
 
 == Upgrade Notice ==
+
+= 1.0.1 =
+Adds a short setup prompt after activation.
 
 = 1.0.0 =
 First public release.

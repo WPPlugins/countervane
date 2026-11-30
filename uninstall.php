@@ -11,4 +11,5 @@ delete_option( 'countervane_settings' );
 delete_option( 'countervane_last_sync' );
 delete_option( 'countervane_log' );
 delete_option( 'countervane_known_variations' );
+delete_metadata( 'user', 0, 'countervane_setup_dismissed', '', true );
 delete_transient( 'countervane_locations' );

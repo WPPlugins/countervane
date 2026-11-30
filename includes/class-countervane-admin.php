@@ -23,6 +23,8 @@ class Countervane_Admin {
 		add_action( 'admin_post_countervane_save_links', array( $this, 'handle_save_links' ) );
 		add_action( 'admin_post_countervane_sync', array( $this, 'handle_sync' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
+		add_action( 'admin_notices', array( $this, 'setup_notice' ) );
+		add_action( 'admin_post_countervane_dismiss_setup', array( $this, 'dismiss_setup' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( COUNTERVANE_FILE ), array( $this, 'action_links' ) );
 	}
 
@@ -60,6 +62,37 @@ class Countervane_Admin {
 	 */
 	private function page_url( array $args = array() ) {
 		return add_query_arg( array_merge( array( 'page' => self::PAGE ), $args ), admin_url( 'admin.php' ) );
+	}
+
+	/**
+	 * One-time "connect Square" notice until the store is connected or the notice is dismissed.
+	 */
+	public function setup_notice() {
+		if ( ! current_user_can( 'manage_woocommerce' ) || Countervane_Settings::has_token() || get_user_meta( get_current_user_id(), 'countervane_setup_dismissed', true ) ) {
+			return;
+		}
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || ! in_array( $screen->id, array( 'dashboard', 'plugins', 'woocommerce_page_wc-admin', 'edit-product' ), true ) ) {
+			return;
+		}
+		$dismiss = wp_nonce_url( admin_url( 'admin-post.php?action=countervane_dismiss_setup' ), 'countervane_dismiss_setup' );
+		echo '<div class="notice notice-info"><p><strong>' . esc_html__( 'Countervane is installed.', 'countervane' ) . '</strong> '
+			. esc_html__( 'Connect your Square account to start keeping stock in sync. It takes about two minutes.', 'countervane' ) . '</p><p>'
+			. '<a class="button button-primary" href="' . esc_url( $this->page_url() ) . '">' . esc_html__( 'Connect Square', 'countervane' ) . '</a> '
+			. '<a class="button-link" style="margin-left:10px" href="' . esc_url( $dismiss ) . '">' . esc_html__( 'Dismiss', 'countervane' ) . '</a></p></div>';
+	}
+
+	/**
+	 * Hides the setup notice for the current user.
+	 */
+	public function dismiss_setup() {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_die( esc_html__( 'You are not allowed to do this.', 'countervane' ) );
+		}
+		check_admin_referer( 'countervane_dismiss_setup' );
+		update_user_meta( get_current_user_id(), 'countervane_setup_dismissed', 1 );
+		wp_safe_redirect( wp_get_referer() ? wp_get_referer() : admin_url() );
+		exit;
 	}
 
 	/**
